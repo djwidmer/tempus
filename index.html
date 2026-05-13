@@ -2,104 +2,173 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="PresentTimer">
+  <meta name="apple-mobile-web-app-title" content="Tempus">
   <meta name="theme-color" content="#1a6b3a">
-  <title>PresentTimer</title>
+  <link rel="manifest" href="manifest.json">
+  <title>Tempus</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #111;
+    }
+
     body {
-      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #111;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
 
     #app {
-      width: 100%;
-      max-width: 480px;
-      min-height: 100dvh;
-      padding: 48px 28px 32px;
+      width: 100dvw;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 16px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 16px) env(safe-area-inset-left, 16px);
       transition: background-color 2s ease;
       background-color: #1a6b3a;
-      font-family: inherit;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       user-select: none;
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: 0;
-    }
-
-    #app.maximized {
-      padding: 0;
       align-items: center;
       justify-content: center;
-    }
-
-    .hideable { transition: opacity 0.3s, transform 0.3s; }
-    #app.maximized .hideable {
-      opacity: 0;
-      pointer-events: none;
-      position: absolute;
-      transform: scale(0.95);
-    }
-
-    #top-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 36px;
-    }
-    #top-bar .clock-icon { font-size: 24px; color: rgba(0,0,0,0.45); }
-    #top-bar .title { font-size: 20px; font-weight: 600; color: rgba(0,0,0,0.55); letter-spacing: 0.5px; }
-
-    #clock-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.4s ease;
-      flex: 1;
-      align-self: center;
-    }
-    #app.maximized #clock-row {
-      transform: scale(1.7);
-      flex: none;
-    }
-    #app.maximized .btn-up,
-    #app.maximized .btn-down {
-      opacity: 0;
-      pointer-events: none;
-      height: 0;
-      margin: 0;
-      padding: 0;
       overflow: hidden;
     }
 
-    .digit-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .digit-label {
-      font-size: 12px; color: rgba(0,0,0,0.4); font-weight: 600;
-      letter-spacing: 1px; text-transform: uppercase;
+    #app.maximized #ui-shell { opacity: 0; pointer-events: none; }
+    #app.maximized #clock-row { transform: scale(2); }
+    #app.maximized .btn-up,
+    #app.maximized .btn-down { opacity: 0; pointer-events: none; height: 0; padding: 0; margin: 0; overflow: hidden; }
+    #app.maximized .digit-label { opacity: 0; }
+    #app.maximized .colon { padding-bottom: 0; }
+    #app.maximized .small-colon { padding-bottom: 0; }
+    #app.maximized #progress-bar-wrap {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      margin: 0; border-radius: 0; height: 6px;
+    }
+    #app.maximized #dblclick-hint { opacity: 1; }
+
+    #ui-shell {
+      position: absolute;
+      inset: 0;
+      padding: env(safe-area-inset-top, 16px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 16px) env(safe-area-inset-left, 16px);
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+      transition: opacity 0.35s;
+    }
+    #ui-shell > * { pointer-events: auto; }
+
+    #top-bar {
+      display: flex; align-items: center; gap: 10px;
+      padding-top: 8px; padding-right: 48px;
+    }
+    #top-bar .clock-icon { font-size: 22px; color: rgba(0,0,0,0.4); }
+    #top-bar .title { font-size: 20px; font-weight: 600; color: rgba(0,0,0,0.5); letter-spacing: 0.5px; }
+
+    #spacer { flex: 1; }
+
+    #status-msg {
+      text-align: center; font-size: 13px; color: rgba(0,0,0,0.35);
+      min-height: 18px; padding: 4px 0;
       transition: opacity 0.3s;
     }
-    #app.maximized .digit-label { opacity: 0; }
+    #app.maximized #status-msg { opacity: 0; }
 
+    #progress-bar-wrap {
+      height: 8px; width: 100%;
+      background: rgba(0,0,0,0.15); border-radius: 4px; overflow: hidden;
+      transition: height 0.3s, border-radius 0.3s;
+      margin: 4px 0 8px;
+    }
+    #progress-bar {
+      height: 100%; border-radius: 4px;
+      background: rgba(0,0,0,0.3); transition: width 0.5s linear; width: 100%;
+    }
+
+    #controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 4px;
+    }
+    #side-btns { display: flex; gap: 10px; }
+
+    #start-btn {
+      background: rgba(0,0,0,0.25); color: #fff; border: none; border-radius: 10px;
+      padding: 14px 36px; font-size: 16px; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.5px;
+      transition: background 0.15s, transform 0.1s;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #start-btn:active { background: rgba(0,0,0,0.4); transform: scale(0.97); }
+
+    .icon-btn {
+      background: rgba(0,0,0,0.18); border: none; border-radius: 10px;
+      width: 48px; height: 48px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(0,0,0,0.45); font-size: 22px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .icon-btn:active { background: rgba(0,0,0,0.3); }
+    .icon-btn.muted { color: rgba(0,0,0,0.2); }
+
+    #maximize-btn {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top, 14px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      background: rgba(0,0,0,0.15); border: none; border-radius: 10px;
+      width: 40px; height: 40px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(0,0,0,0.4); font-size: 18px;
+      z-index: 20;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #maximize-btn:active { background: rgba(0,0,0,0.28); }
+
+    #dblclick-hint {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      left: 0; right: 0; text-align: center;
+      font-size: 13px; color: rgba(0,0,0,0.28);
+      opacity: 0; pointer-events: none; transition: opacity 0.5s;
+    }
+
+    #pause-flash {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.2);
+      opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5;
+    }
+    #pause-flash.show { opacity: 1; }
+
+    /* ── Clock ── */
+    #clock-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.4s ease;
+    }
+
+    .digit-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .digit-label {
+      font-size: 11px; color: rgba(0,0,0,0.4); font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase; transition: opacity 0.3s;
+    }
     .digit-pair { display: flex; gap: 5px; }
     .digit-wrapper { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 
     .btn-up, .btn-down {
-      width: 52px; height: 26px;
+      width: 52px; height: 28px;
       background: rgba(0,0,0,0.2); border: none; border-radius: 6px;
       cursor: pointer; display: flex; align-items: center; justify-content: center;
       color: rgba(255,255,255,0.75); font-size: 14px;
-      transition: background 0.15s, opacity 0.2s, height 0.3s;
+      transition: background 0.15s, opacity 0.2s, height 0.25s, padding 0.25s;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
@@ -112,7 +181,7 @@
       display: flex; align-items: center; justify-content: center;
       font-size: 52px; font-weight: 700; color: #fff;
       font-variant-numeric: tabular-nums;
-      font-family: 'Courier New', 'Courier', monospace;
+      font-family: 'Courier New', monospace;
       position: relative; overflow: hidden;
     }
     .flip-digit::after {
@@ -130,9 +199,9 @@
     @keyframes shake {
       0%   { transform: translateX(0); }
       15%  { transform: translateX(-7px) rotate(-1.2deg); }
-      30%  { transform: translateX(7px) rotate(1.2deg); }
+      30%  { transform: translateX(7px)  rotate(1.2deg); }
       45%  { transform: translateX(-5px) rotate(-0.9deg); }
-      60%  { transform: translateX(5px) rotate(0.9deg); }
+      60%  { transform: translateX(5px)  rotate(0.9deg); }
       75%  { transform: translateX(-3px); }
       90%  { transform: translateX(3px); }
       100% { transform: translateX(0); }
@@ -143,102 +212,55 @@
       65%  { transform: scale(0.94); }
       100% { transform: scale(1); }
     }
-    .shaking  { animation: shake 0.45s ease-in-out; }
+    .shaking { animation: shake 0.45s ease-in-out; }
     .pulsing  { animation: bigPulse 0.55s ease-in-out; }
 
     .colon {
       font-size: 52px; font-weight: 700; color: rgba(0,0,0,0.35);
-      line-height: 1; padding-bottom: 30px; transition: padding 0.3s;
+      line-height: 1; padding-bottom: 32px; transition: padding 0.3s;
     }
-    #app.maximized .colon { padding-bottom: 0; }
-
     .small-colon {
       font-size: 34px; font-weight: 700; color: rgba(0,0,0,0.3);
       line-height: 1; padding-bottom: 22px; transition: padding 0.3s;
     }
-    #app.maximized .small-colon { padding-bottom: 0; }
 
-    #controls {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-top: 28px; gap: 12px;
-    }
-    #start-btn {
-      background: rgba(0,0,0,0.25); color: #fff; border: none; border-radius: 10px;
-      padding: 14px 36px; font-size: 16px; font-weight: 600;
-      cursor: pointer; letter-spacing: 0.5px;
-      transition: background 0.15s, transform 0.1s;
-      font-family: inherit;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    #start-btn:active { background: rgba(0,0,0,0.4); transform: scale(0.97); }
+    /* ── Landscape ── */
+    @media (orientation: landscape) {
+      #app { flex-direction: row; gap: 32px; }
+      #app.maximized #clock-row { transform: scale(1.4); }
 
-    .icon-btn {
-      background: rgba(0,0,0,0.18); border: none; border-radius: 10px;
-      width: 48px; height: 48px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      color: rgba(0,0,0,0.45); font-size: 22px;
-      transition: background 0.15s;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    .icon-btn:active { background: rgba(0,0,0,0.3); }
-    .icon-btn.muted { color: rgba(0,0,0,0.2); }
+      #ui-shell {
+        position: relative; inset: auto;
+        width: 160px; flex-shrink: 0;
+        padding: 12px 0 12px 12px;
+        justify-content: center;
+      }
+      #top-bar { padding-right: 0; padding-top: 0; margin-bottom: 12px; }
+      #spacer { display: none; }
+      #controls { flex-direction: column; align-items: stretch; gap: 10px; }
+      #side-btns { justify-content: center; }
+      #start-btn { text-align: center; padding: 12px; }
+      #status-msg { font-size: 11px; }
 
-    #side-btns { display: flex; gap: 10px; }
+      #progress-bar-wrap {
+        position: absolute !important;
+        bottom: 0; left: 0; right: 0;
+        margin: 0; border-radius: 0; height: 5px;
+      }
 
-    #maximize-btn {
-      position: absolute; top: 14px; right: 14px;
-      background: rgba(0,0,0,0.15); border: none; border-radius: 10px;
-      width: 40px; height: 40px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      color: rgba(0,0,0,0.4); font-size: 18px;
-      transition: background 0.15s; z-index: 10;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    #maximize-btn:active { background: rgba(0,0,0,0.28); }
-
-    #dblclick-hint {
-      position: absolute; bottom: 20px; left: 0; right: 0;
-      text-align: center; font-size: 13px; color: rgba(0,0,0,0.28);
-      opacity: 0; pointer-events: none; transition: opacity 0.5s;
-      letter-spacing: 0.3px;
-    }
-    #app.maximized #dblclick-hint { opacity: 1; }
-
-    #pause-flash {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.2);
-      border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity 0.15s;
-    }
-    #pause-flash.show { opacity: 1; }
-
-    #progress-bar-wrap {
-      margin-top: 24px; height: 8px;
-      background: rgba(0,0,0,0.15); border-radius: 4px; overflow: hidden;
-      transition: margin 0.3s, height 0.3s, border-radius 0.3s;
-    }
-    #app.maximized #progress-bar-wrap {
-      position: absolute; bottom: 0; left: 0; right: 0;
-      margin: 0; border-radius: 0; height: 6px;
-    }
-    #progress-bar {
-      height: 100%; border-radius: 4px;
-      background: rgba(0,0,0,0.3); transition: width 0.5s linear; width: 100%;
-    }
-
-    #status-msg {
-      text-align: center; font-size: 13px; color: rgba(0,0,0,0.38);
-      margin-top: 12px; min-height: 18px; transition: opacity 0.3s;
-    }
-    #app.maximized #status-msg { opacity: 0; pointer-events: none; }
-
-    @media (max-height: 640px) {
-      #app { padding: 36px 20px 24px; }
       .flip-digit { width: 44px; height: 64px; font-size: 44px; }
       .flip-digit.small { width: 32px; height: 46px; font-size: 30px; }
-      .colon { font-size: 44px; padding-bottom: 22px; }
+      .colon { font-size: 44px; padding-bottom: 24px; }
       .small-colon { font-size: 30px; padding-bottom: 16px; }
+      .btn-up, .btn-down { width: 44px; height: 22px; }
+      .btn-up.small, .btn-down.small { width: 32px; }
+    }
+
+    @media (max-height: 580px) and (orientation: portrait) {
+      .flip-digit { width: 40px; height: 58px; font-size: 38px; }
+      .flip-digit.small { width: 28px; height: 42px; font-size: 26px; }
+      .colon { font-size: 38px; padding-bottom: 18px; }
+      .small-colon { font-size: 26px; padding-bottom: 12px; }
     }
   </style>
 </head>
@@ -250,23 +272,39 @@
     <i class="ti ti-maximize" id="max-icon"></i>
   </button>
 
-  <div id="top-bar" class="hideable">
-    <i class="ti ti-clock clock-icon" aria-hidden="true"></i>
-    <span class="title">PresentTimer</span>
+  <div id="ui-shell">
+    <div id="top-bar">
+      <i class="ti ti-clock clock-icon" aria-hidden="true"></i>
+      <span class="title">Tempus</span>
+    </div>
+    <div id="spacer"></div>
+    <div id="status-msg">Configurá el tiempo y presioná Inicio</div>
+    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+    <div id="controls">
+      <div id="side-btns">
+        <button class="icon-btn" aria-label="Silenciar" id="mute-btn" onclick="toggleMute()">
+          <i class="ti ti-volume" id="mute-icon"></i>
+        </button>
+        <button class="icon-btn" aria-label="Reiniciar" onclick="resetTimer()">
+          <i class="ti ti-refresh"></i>
+        </button>
+      </div>
+      <button id="start-btn" onclick="toggleTimer()">INICIO</button>
+    </div>
   </div>
 
   <div id="clock-row">
     <div class="digit-group">
       <div class="digit-pair">
         <div class="digit-wrapper">
-          <button class="btn-up hideable" onclick="adjust('h',1,0)" aria-label="Subir decena horas"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up" onclick="adjust('h',1,0)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit" id="h0">0</div>
-          <button class="btn-down hideable" onclick="adjust('h',-1,0)" aria-label="Bajar decena horas"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down" onclick="adjust('h',-1,0)"><i class="ti ti-chevron-down"></i></button>
         </div>
         <div class="digit-wrapper">
-          <button class="btn-up hideable" onclick="adjust('h',1,1)" aria-label="Subir unidad horas"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up" onclick="adjust('h',1,1)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit" id="h1">0</div>
-          <button class="btn-down hideable" onclick="adjust('h',-1,1)" aria-label="Bajar unidad horas"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down" onclick="adjust('h',-1,1)"><i class="ti ti-chevron-down"></i></button>
         </div>
       </div>
       <div class="digit-label">Horas</div>
@@ -277,14 +315,14 @@
     <div class="digit-group">
       <div class="digit-pair">
         <div class="digit-wrapper">
-          <button class="btn-up hideable" onclick="adjust('m',1,0)" aria-label="Subir decena minutos"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up" onclick="adjust('m',1,0)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit" id="m0">2</div>
-          <button class="btn-down hideable" onclick="adjust('m',-1,0)" aria-label="Bajar decena minutos"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down" onclick="adjust('m',-1,0)"><i class="ti ti-chevron-down"></i></button>
         </div>
         <div class="digit-wrapper">
-          <button class="btn-up hideable" onclick="adjust('m',1,1)" aria-label="Subir unidad minutos"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up" onclick="adjust('m',1,1)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit" id="m1">0</div>
-          <button class="btn-down hideable" onclick="adjust('m',-1,1)" aria-label="Bajar unidad minutos"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down" onclick="adjust('m',-1,1)"><i class="ti ti-chevron-down"></i></button>
         </div>
       </div>
       <div class="digit-label">Minutos</div>
@@ -295,247 +333,208 @@
     <div class="digit-group">
       <div class="digit-pair">
         <div class="digit-wrapper">
-          <button class="btn-up small hideable" onclick="adjust('s',1,0)" aria-label="Subir decena segundos"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up small" onclick="adjust('s',1,0)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit small" id="s0">0</div>
-          <button class="btn-down small hideable" onclick="adjust('s',-1,0)" aria-label="Bajar decena segundos"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down small" onclick="adjust('s',-1,0)"><i class="ti ti-chevron-down"></i></button>
         </div>
         <div class="digit-wrapper">
-          <button class="btn-up small hideable" onclick="adjust('s',1,1)" aria-label="Subir unidad segundos"><i class="ti ti-chevron-up"></i></button>
+          <button class="btn-up small" onclick="adjust('s',1,1)"><i class="ti ti-chevron-up"></i></button>
           <div class="flip-digit small" id="s1">0</div>
-          <button class="btn-down small hideable" onclick="adjust('s',-1,1)" aria-label="Bajar unidad segundos"><i class="ti ti-chevron-down"></i></button>
+          <button class="btn-down small" onclick="adjust('s',-1,1)"><i class="ti ti-chevron-down"></i></button>
         </div>
       </div>
       <div class="digit-label">Seg</div>
     </div>
   </div>
 
-  <div id="controls" class="hideable">
-    <div id="side-btns">
-      <button class="icon-btn" aria-label="Silenciar" id="mute-btn" onclick="toggleMute()">
-        <i class="ti ti-volume" id="mute-icon"></i>
-      </button>
-      <button class="icon-btn" aria-label="Reiniciar" onclick="resetTimer()">
-        <i class="ti ti-refresh"></i>
-      </button>
-    </div>
-    <button id="start-btn" onclick="toggleTimer()">INICIO</button>
-    <div style="width:106px"></div>
-  </div>
-
-  <div id="progress-bar-wrap">
-    <div id="progress-bar"></div>
-  </div>
-
-  <div id="status-msg" class="hideable">Configurá el tiempo y presioná Inicio</div>
   <div id="dblclick-hint">toque doble para pausar / reanudar</div>
 </div>
 
 <script>
-  let hours = 0, minutes = 20, seconds = 0;
-  let initH = 0, initM = 20, initS = 0;
-  let totalSeconds = 0, remaining = 0;
-  let running = false, muted = false, maximized = false;
-  let interval = null;
-  let alertsFired = {};
+  let hours=0, minutes=20, seconds=0;
+  let initH=0, initM=20, initS=0;
+  let totalSeconds=0, remaining=0;
+  let running=false, muted=false, maximized=false;
+  let interval=null, alertsFired={};
 
   const app = document.getElementById('app');
 
   const colorStops = [
-    { pct: 1.00, color: '#1a6b3a' },
-    { pct: 0.75, color: '#2d8a4a' },
-    { pct: 0.50, color: '#c8a020' },
-    { pct: 0.25, color: '#c85a10' },
-    { pct: 0.00, color: '#8b1a1a' },
+    { pct:1.00, color:'#1a6b3a' },
+    { pct:0.75, color:'#2d8a4a' },
+    { pct:0.50, color:'#c8a020' },
+    { pct:0.25, color:'#c85a10' },
+    { pct:0.00, color:'#8b1a1a' },
   ];
 
   function getBg(pct) {
-    for (let i = 0; i < colorStops.length - 1; i++) {
-      const a = colorStops[i], b = colorStops[i + 1];
-      if (pct >= b.pct) {
-        const t = (pct - b.pct) / (a.pct - b.pct);
-        return lerpColor(b.color, a.color, t);
+    for (let i=0; i<colorStops.length-1; i++) {
+      const a=colorStops[i], b=colorStops[i+1];
+      if (pct>=b.pct) {
+        const t=(pct-b.pct)/(a.pct-b.pct);
+        return lerpColor(b.color,a.color,t);
       }
     }
-    return colorStops[colorStops.length - 1].color;
+    return colorStops[colorStops.length-1].color;
   }
 
-  function lerpColor(a, b, t) {
-    const ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
-    const ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
-    const br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const b2 = Math.round(ab + (bb - ab) * t);
-    return '#' + [r, g, b2].map(x => x.toString(16).padStart(2, '0')).join('');
+  function lerpColor(a,b,t) {
+    const ah=parseInt(a.slice(1),16), bh=parseInt(b.slice(1),16);
+    const ar=(ah>>16)&255, ag=(ah>>8)&255, ab=ah&255;
+    const br=(bh>>16)&255, bg=(bh>>8)&255, bb=bh&255;
+    return '#'+[Math.round(ar+(br-ar)*t),Math.round(ag+(bg-ag)*t),Math.round(ab+(bb-ab)*t)]
+      .map(x=>x.toString(16).padStart(2,'0')).join('');
   }
 
-  function pad2(n) { return String(n).padStart(2, '0'); }
+  function pad2(n) { return String(n).padStart(2,'0'); }
 
   function animateDigits(cls) {
     ['h0','h1','m0','m1','s0','s1'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove('shaking', 'pulsing');
-      void el.offsetWidth;
+      const el=document.getElementById(id); if(!el) return;
+      el.classList.remove('shaking','pulsing'); void el.offsetWidth;
       el.classList.add(cls);
-      el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+      el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true});
     });
   }
 
-  function setDigit(id, val, animate) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (animate && el.textContent !== val) {
-      el.classList.remove('flipping');
-      void el.offsetWidth;
+  function setDigit(id,val,animate) {
+    const el=document.getElementById(id); if(!el) return;
+    if(animate && el.textContent!==val) {
+      el.classList.remove('flipping'); void el.offsetWidth;
       el.classList.add('flipping');
-      el.addEventListener('animationend', () => el.classList.remove('flipping'), { once: true });
+      el.addEventListener('animationend',()=>el.classList.remove('flipping'),{once:true});
     }
-    el.textContent = val;
+    el.textContent=val;
   }
 
   function renderTime(animate) {
-    const h = pad2(hours), m = pad2(minutes), s = pad2(seconds);
-    setDigit('h0', h[0], animate); setDigit('h1', h[1], animate);
-    setDigit('m0', m[0], animate); setDigit('m1', m[1], animate);
-    setDigit('s0', s[0], animate); setDigit('s1', s[1], animate);
+    const h=pad2(hours),m=pad2(minutes),s=pad2(seconds);
+    setDigit('h0',h[0],animate); setDigit('h1',h[1],animate);
+    setDigit('m0',m[0],animate); setDigit('m1',m[1],animate);
+    setDigit('s0',s[0],animate); setDigit('s1',s[1],animate);
   }
 
-  function adjust(unit, dir, pos) {
-    if (running) return;
-    if (unit === 'h') {
-      hours = ((hours + dir * (pos === 0 ? 10 : 1)) % 100 + 100) % 100;
-      initH = hours;
-    } else if (unit === 'm') {
-      minutes = ((minutes + dir * (pos === 0 ? 10 : 1)) % 60 + 60) % 60;
-      initM = minutes;
-    } else {
-      seconds = ((seconds + dir * (pos === 0 ? 10 : 1)) % 60 + 60) % 60;
-      initS = seconds;
-    }
+  function adjust(unit,dir,pos) {
+    if(running) return;
+    if(unit==='h')      { hours  =((hours  +dir*(pos===0?10:1))%100+100)%100; initH=hours; }
+    else if(unit==='m') { minutes=((minutes+dir*(pos===0?10:1))%60+60)%60;   initM=minutes; }
+    else                { seconds=((seconds+dir*(pos===0?10:1))%60+60)%60;   initS=seconds; }
     renderTime(true);
   }
 
   function toggleTimer() {
-    if (!running) {
-      if (remaining === 0) {
-        totalSeconds = hours * 3600 + minutes * 60 + seconds;
-        if (totalSeconds === 0) return;
-        remaining = totalSeconds;
-        alertsFired = {};
+    if(!running) {
+      if(remaining===0) {
+        totalSeconds=hours*3600+minutes*60+seconds;
+        if(totalSeconds===0) return;
+        remaining=totalSeconds; alertsFired={};
       }
-      running = true;
-      document.getElementById('start-btn').textContent = 'PAUSAR';
-      document.getElementById('status-msg').textContent = 'Presentación en curso...';
-      interval = setInterval(tick, 1000);
+      running=true;
+      document.getElementById('start-btn').textContent='PAUSAR';
+      document.getElementById('status-msg').textContent='Presentación en curso...';
+      interval=setInterval(tick,1000);
     } else {
-      running = false;
-      clearInterval(interval); interval = null;
-      document.getElementById('start-btn').textContent = 'REANUDAR';
-      document.getElementById('status-msg').textContent = 'En pausa';
+      running=false; clearInterval(interval); interval=null;
+      document.getElementById('start-btn').textContent='REANUDAR';
+      document.getElementById('status-msg').textContent='En pausa';
     }
   }
 
   function resetTimer() {
-    running = false;
-    clearInterval(interval); interval = null;
-    alertsFired = {}; remaining = 0;
-    hours = initH; minutes = initM; seconds = initS;
+    running=false; clearInterval(interval); interval=null;
+    alertsFired={}; remaining=0;
+    hours=initH; minutes=initM; seconds=initS;
     renderTime(false);
-    document.getElementById('start-btn').textContent = 'INICIO';
-    document.getElementById('progress-bar').style.width = '100%';
-    app.style.backgroundColor = '#1a6b3a';
-    document.getElementById('status-msg').textContent = 'Configurá el tiempo y presioná Inicio';
+    document.getElementById('start-btn').textContent='INICIO';
+    document.getElementById('progress-bar').style.width='100%';
+    app.style.backgroundColor='#1a6b3a';
+    document.getElementById('status-msg').textContent='Configurá el tiempo y presioná Inicio';
   }
 
   function tick() {
     remaining--;
-    hours   = Math.floor(remaining / 3600);
-    minutes = Math.floor((remaining % 3600) / 60);
-    seconds = remaining % 60;
+    hours=Math.floor(remaining/3600);
+    minutes=Math.floor((remaining%3600)/60);
+    seconds=remaining%60;
     renderTime(true);
 
-    const pct = totalSeconds > 0 ? remaining / totalSeconds : 0;
-    document.getElementById('progress-bar').style.width = (pct * 100) + '%';
-    app.style.backgroundColor = getBg(pct);
+    const pct=totalSeconds>0?remaining/totalSeconds:0;
+    document.getElementById('progress-bar').style.width=(pct*100)+'%';
+    app.style.backgroundColor=getBg(pct);
 
-    if (remaining <= 3 && remaining > 0) {
+    if(remaining<=3 && remaining>0) {
       animateDigits('pulsing');
-      if (!muted) playBeep(880, 1);
+      if(!muted) playBeep(880,1);
     }
 
-    const milestones = [
-      { key: '75', threshold: 0.75, msg: 'Llegaste al 75% del tiempo' },
-      { key: '50', threshold: 0.50, msg: 'Mitad del tiempo' },
-      { key: '25', threshold: 0.25, msg: 'Solo 25% del tiempo restante' },
+    const milestones=[
+      {key:'75',threshold:0.75,msg:'Llegaste al 75% del tiempo'},
+      {key:'50',threshold:0.50,msg:'Mitad del tiempo'},
+      {key:'25',threshold:0.25,msg:'Solo 25% del tiempo restante'},
     ];
-    for (const a of milestones) {
-      if (!alertsFired[a.key] && pct <= a.threshold) {
-        alertsFired[a.key] = true;
+    for(const a of milestones) {
+      if(!alertsFired[a.key] && pct<=a.threshold) {
+        alertsFired[a.key]=true;
         animateDigits('shaking');
-        if (!muted) playBeep(a.key === '25' ? 660 : 880, a.key === '75' ? 1 : a.key === '50' ? 2 : 3);
-        document.getElementById('status-msg').textContent = a.msg;
+        if(!muted) playBeep(a.key==='25'?660:880,a.key==='75'?1:a.key==='50'?2:3);
+        document.getElementById('status-msg').textContent=a.msg;
       }
     }
 
-    if (remaining <= 0) {
-      clearInterval(interval); interval = null; running = false;
-      document.getElementById('start-btn').textContent = 'INICIO';
-      document.getElementById('status-msg').textContent = '¡Tiempo terminado!';
-      app.style.backgroundColor = '#8b1a1a';
+    if(remaining<=0) {
+      clearInterval(interval); interval=null; running=false;
+      document.getElementById('start-btn').textContent='INICIO';
+      document.getElementById('status-msg').textContent='¡Tiempo terminado!';
+      app.style.backgroundColor='#8b1a1a';
       animateDigits('shaking');
-      if (!muted) playBeep(440, 4);
+      if(!muted) playBeep(440,4);
     }
   }
 
   function toggleMaximize() {
-    maximized = !maximized;
-    app.classList.toggle('maximized', maximized);
-    document.getElementById('max-icon').className = maximized ? 'ti ti-minimize' : 'ti ti-maximize';
+    maximized=!maximized;
+    app.classList.toggle('maximized',maximized);
+    document.getElementById('max-icon').className=maximized?'ti ti-minimize':'ti ti-maximize';
   }
 
-  let lastTap = 0;
-  app.addEventListener('touchend', (e) => {
-    if (!maximized) return;
-    if (e.target.closest('#maximize-btn')) return;
-    const now = Date.now();
-    if (now - lastTap < 350) {
-      toggleTimer();
-      const flash = document.getElementById('pause-flash');
-      flash.classList.add('show');
-      setTimeout(() => flash.classList.remove('show'), 200);
+  let lastTap=0;
+  app.addEventListener('touchend',(e)=>{
+    if(!maximized||e.target.closest('#maximize-btn')) return;
+    const now=Date.now();
+    if(now-lastTap<350) {
+      e.preventDefault(); toggleTimer();
+      const f=document.getElementById('pause-flash');
+      f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),200);
     }
-    lastTap = now;
+    lastTap=now;
   });
 
-  app.addEventListener('dblclick', (e) => {
-    if (!maximized) return;
-    if (e.target.closest('#maximize-btn')) return;
+  app.addEventListener('dblclick',(e)=>{
+    if(!maximized||e.target.closest('#maximize-btn')) return;
     toggleTimer();
-    const flash = document.getElementById('pause-flash');
-    flash.classList.add('show');
-    setTimeout(() => flash.classList.remove('show'), 200);
+    const f=document.getElementById('pause-flash');
+    f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),200);
   });
 
   function toggleMute() {
-    muted = !muted;
-    document.getElementById('mute-icon').className = muted ? 'ti ti-volume-off' : 'ti ti-volume';
-    document.getElementById('mute-btn').classList.toggle('muted', muted);
+    muted=!muted;
+    document.getElementById('mute-icon').className=muted?'ti ti-volume-off':'ti ti-volume';
+    document.getElementById('mute-btn').classList.toggle('muted',muted);
   }
 
-  function playBeep(freq, times) {
+  function playBeep(freq,times) {
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      for (let i = 0; i < times; i++) {
-        const o = ctx.createOscillator(), g = ctx.createGain();
+      const ctx=new(window.AudioContext||window.webkitAudioContext)();
+      for(let i=0;i<times;i++) {
+        const o=ctx.createOscillator(),g=ctx.createGain();
         o.connect(g); g.connect(ctx.destination);
-        o.frequency.value = freq;
-        const t = ctx.currentTime + i * 0.35;
-        g.gain.setValueAtTime(0.3, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-        o.start(t); o.stop(t + 0.25);
+        o.frequency.value=freq;
+        const t=ctx.currentTime+i*0.35;
+        g.gain.setValueAtTime(0.3,t);
+        g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+        o.start(t); o.stop(t+0.25);
       }
-    } catch(e) {}
+    } catch(e){}
   }
 
   renderTime(false);
